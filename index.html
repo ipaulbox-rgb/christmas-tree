@@ -15,6 +15,10 @@ body{
   width:100vw;
   height:100vh;
   position:relative;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  flex-direction:column;
 }
 .snow{
   position:absolute;
@@ -27,13 +31,13 @@ body{
   opacity:0;
   pointer-events:none;
 }
+.tree-wrap{
+  position:relative;
+}
 .tree{
-  position:absolute;
-  left:50%;
-  top:48%;
-  transform:translate(-50%,-50%);
-  white-space:pre;
+  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   font-size:14px;
+  white-space: pre;
   line-height:1.2;
 }
 .light{
@@ -45,27 +49,29 @@ body{
   pointer-events:none;
 }
 .sign{
-  position:absolute;
-  left:50%;
-  top:78%;
-  transform:translateX(-50%);
+  margin-top:24px;
   font-size:18px;
   font-weight:bold;
 }
 .footer-text{
-  position:absolute;
-  left:50%;
-  top:86%;
-  transform:translateX(-50%);
+  margin-top:12px;
   color:#ccccff;
   font-size:14px;
 }
 </style>
 </head>
 <body>
-<div id="container"></div>
+<div id="container">
+  <div class="tree-wrap">
+    <pre class="tree" id="treeText"></pre>
+  </div>
+  <div class="sign" id="signText"></div>
+  <div class="footer-text">Merry Christmas!</div>
+</div>
 <script>
 const container = document.getElementById('container');
+const treeText = document.getElementById('treeText');
+const signText = document.getElementById('signText');
 const snowList = [];
 const bgStarList = [];
 const lightList = [];
@@ -98,12 +104,7 @@ for(let i=0;i<60;i++){
   container.appendChild(s);
 }
 
-// 圣诞树文本
-const treeEl = document.createElement('div');
-treeEl.className = 'tree';
-container.appendChild(treeEl);
-
-// 彩灯位置 相对树
+// 彩灯相对树坐标
 const lightPos = [
   {dx:0,dy:-9},
   {dx:-4,dy:-7},{dx:4,dy:-7},
@@ -115,14 +116,15 @@ const lightPos = [
 ];
 const colorPool = ['#ffdd00','#ffdd00','#b833d0','#b833d0','#ff3333','#3399ff','#33dddd'];
 const lightSym = ['o','*','+','·'];
+const treeWrap = document.querySelector('.tree-wrap');
 lightPos.forEach(p=>{
   const el = document.createElement('div');
   el.className = 'light';
-  container.appendChild(el);
+  treeWrap.appendChild(el);
   lightList.push({el, dx:p.dx, dy:p.dy});
 });
 
-// 礼物位置
+// 礼物
 const giftPos = [
   {dx:-4,dy:-6},
   {dx:4,dy:-4},
@@ -134,19 +136,9 @@ giftPos.forEach(p=>{
   const el = document.createElement('div');
   el.className = 'gift';
   el.innerText = '[=]';
-  container.appendChild(el);
+  treeWrap.appendChild(el);
   giftList.push({el, dx:p.dx, dy:p.dy});
 });
-
-// 招牌
-const sign = document.createElement('div');
-sign.className = 'sign';
-container.appendChild(sign);
-
-const footer = document.createElement('div');
-footer.className = 'footer-text';
-footer.innerText = 'Merry Christmas!';
-container.appendChild(footer);
 
 let frame = 0;
 function loop(){
@@ -157,9 +149,9 @@ function loop(){
     item.el.style.opacity = o;
   });
 
-  // 圣诞树
-  let star = ((frame%10)<5) ? '<span style="color:#ffdd00">★</span>' : '<span style="color:#b833d0">★</span>';
-  treeEl.innerHTML = `
+  // 树顶星交替
+  const star = ((frame%10)<5) ? '<span style="color:#ffdd00">★</span>' : '<span style="color:#b833d0">★</span>';
+  treeText.innerHTML = `
 ${star}
 <span style="color:#39c959">                   ***</span>
 <span style="color:#39c959">                  *****</span>
@@ -176,14 +168,12 @@ ${star}
 </span>`;
 
   // 彩灯
-  const rect = treeEl.getBoundingClientRect();
+  const rect = treeText.getBoundingClientRect();
   lightList.forEach((item,idx)=>{
     const cIdx = (Math.floor(frame/2)+idx*2)%colorPool.length;
     const sIdx = (frame+idx)%lightSym.length;
     let color = colorPool[cIdx];
-    // 个别白色爆闪
     if( (frame+idx)%16 < 2 && idx%4 === 0 ) color = '#ffffff';
-    // 随机熄灭
     if((frame + idx*3)%9 === 0){
       item.el.innerText = '';
     }else{
@@ -196,23 +186,15 @@ ${star}
 
   // 礼物闪烁
   giftList.forEach((item,idx)=>{
-    if( (Math.floor(frame/6)+idx)%2 === 0 ){
-      item.el.style.color = '#ff4444';
-    }else{
-      item.el.style.color = '#ff8888';
-    }
-    const rect = treeEl.getBoundingClientRect();
+    item.el.style.color = ((Math.floor(frame/6)+idx)%2 === 0) ? '#ff4444' : '#ff8888';
+    const rect = treeText.getBoundingClientRect();
     item.el.style.left = (rect.left + rect.width/2 + item.dx*9) + 'px';
     item.el.style.top = (rect.top + rect.height/2 + item.dy*14) + 'px';
   });
 
-  // 招牌 骁 & 茹
-  if((Math.floor(frame/5))%2 === 0){
-    sign.style.color = '#ffdd00';
-  }else{
-    sign.style.color = '#b833d0';
-  }
-  sign.innerText = '[ 骁 & 茹 ]';
+  // 招牌文字
+  signText.style.color = ((Math.floor(frame/5))%2 === 0) ? '#ffdd00' : '#b833d0';
+  signText.innerText = '[ 骁 & 茹 ]';
 
   // 雪花移动
   snowList.forEach(item=>{
@@ -232,4 +214,3 @@ loop();
 </script>
 </body>
 </html>
-
